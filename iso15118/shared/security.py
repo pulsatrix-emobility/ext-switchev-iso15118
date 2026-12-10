@@ -212,8 +212,11 @@ def get_ssl_context(server_side: bool, ciphersuites: str = None) -> Optional[SSL
                 logger.exception(exc)
                 return None
 
-    # The OpenSSL name for ECDH curve secp256r1 is prime256v1
-    ssl_context.set_ecdh_curve("prime256v1")
+    # ISO 15118-20 Table 7 [V2G20-1637]: secp521r1 or x448 under TLS 1.3. A TLS 1.2-only
+    # context (ISO 15118-2) keeps secp256r1, OpenSSL name prime256v1, for its -2 cipher suites.
+    # shortcut: Python 3.11 set_ecdh_curve takes one group, so x448 is not offered; offer both
+    # once the image's Python can set a group list.
+    ssl_context.set_ecdh_curve("secp521r1" if is_tls_1_3_enabled() else "prime256v1")
 
     return ssl_context
 
